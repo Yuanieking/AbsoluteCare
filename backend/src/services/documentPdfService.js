@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import PDFDocument from "pdfkit";
+import QRCode from "qrcode";
 import { ASSETS_DIR } from "../config/paths.js";
 
 const PINE = "#14453b";
@@ -345,17 +346,24 @@ function drawHeader(doc, input, pageIndex) {
   doc.restore();
 }
 
-function drawFooter(doc, input, page, total) {
+function drawFooter(doc, input, page, total, qrBuffer) {
   doc.save();
   const pageHeight = doc.page.height;
   const contentRight = doc.page.width - PAGE_MARGIN;
-  const width = contentRight - PAGE_MARGIN;
+  const qrSize = qrBuffer ? 44 : 0;
+  const width = contentRight - PAGE_MARGIN - (qrSize ? qrSize + 8 : 0);
   doc
     .moveTo(PAGE_MARGIN, pageHeight - 58)
     .lineTo(contentRight, pageHeight - 58)
     .strokeColor(HAIRLINE)
     .lineWidth(0.5)
     .stroke();
+  if (qrBuffer) {
+    doc.image(qrBuffer, contentRight - qrSize, pageHeight - 54, {
+      width: qrSize,
+      height: qrSize,
+    });
+  }
   const pageLabel = `Page ${page} of ${total}`;
   const pageLabelWidth = 80;
   doc.font("Helvetica").fontSize(7).fillColor(SOFT);
@@ -431,12 +439,15 @@ export async function renderDocumentPdf(input) {
   }
   drawSignatureBlock(doc, input);
 
+  const qrBuffer = input.verificationUrl
+    ? await QRCode.toBuffer(input.verificationUrl, { width: 88, margin: 1 })
+    : null;
   const range = doc.bufferedPageRange();
   for (let index = range.start; index < range.start + range.count; index += 1) {
     doc.switchToPage(index);
     doc.page.margins.bottom = 0;
     drawHeader(doc, input, index - range.start);
-    drawFooter(doc, input, index - range.start + 1, range.count);
+    drawFooter(doc, input, index - range.start + 1, range.count, qrBuffer);
   }
 
   doc.end();

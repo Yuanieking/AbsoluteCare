@@ -67,7 +67,9 @@ export function LoginForm({ isStaffAlias, oauthError }: LoginFormProps) {
       const nextUser = response.data?.user || null
       setUser(nextUser)
       navigate(
-        typeof from === 'string' && from.startsWith('/') ? from : getDashboardPath(nextUser),
+        typeof from === 'string' && from.startsWith('/')
+          ? from
+          : response.data?._links?.dashboard?.href || getDashboardPath(nextUser),
         { replace: true },
       )
     } catch (requestError) {

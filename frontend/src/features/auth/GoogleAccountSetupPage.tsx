@@ -84,7 +84,7 @@ export default function GoogleAccountSetupPage() {
       const nextUser = response.data?.user || null
       setUser(nextUser)
       const from = consumePostAuthRedirect()
-      navigate(from || getDashboardPath(nextUser), { replace: true })
+      navigate(from || response.data?._links?.dashboard?.href || getDashboardPath(nextUser), { replace: true })
     } catch (requestError) {
       const details = getApiErrorDetails(requestError)
       if (recaptcha.handleError(details.code)) {

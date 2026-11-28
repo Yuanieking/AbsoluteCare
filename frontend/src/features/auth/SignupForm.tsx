@@ -128,7 +128,7 @@ export function SignupForm({ isStaffAlias }: SignupFormProps) {
         return
       }
       setUser(nextUser)
-      navigate('/dashboard', { replace: true })
+      navigate(response.data?._links?.dashboard?.href || '/dashboard', { replace: true })
     } catch (requestError) {
       const details = getApiErrorDetails(requestError)
       const captchaError = recaptcha.handleError(details.code)

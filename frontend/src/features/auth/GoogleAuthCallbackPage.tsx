@@ -23,7 +23,7 @@ export default function GoogleAuthCallbackPage() {
         const nextUser = response.data?.user || null
         setUser(nextUser)
         const from = consumePostAuthRedirect((location.state as { from?: unknown } | null)?.from)
-        navigate(from || getDashboardPath(nextUser), { replace: true })
+        navigate(from || response.data?._links?.dashboard?.href || getDashboardPath(nextUser), { replace: true })
       })
       .catch((requestError) => setError(getApiErrorMessage(requestError)))
   }, [navigate, setUser, token, location.state])
