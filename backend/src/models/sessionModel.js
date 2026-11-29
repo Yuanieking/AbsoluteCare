@@ -6,6 +6,7 @@ const sessionSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Appointment",
       required: true,
+      unique: true,
     },
     patient: {
       type: mongoose.Schema.Types.ObjectId,
@@ -28,7 +29,7 @@ const sessionSchema = new mongoose.Schema(
       required: true,
     },
     sessionDate: { type: Date, required: true },
-    durationMinutes: { type: Number, required: true, min: 30 },
+    durationMinutes: { type: Number, required: true, min: 1 },
     patientVisibleNotes: { type: String, default: "" },
     clinicalNotes: { type: String, default: "" },
     editHistory: [

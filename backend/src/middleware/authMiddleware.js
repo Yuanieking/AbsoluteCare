@@ -34,7 +34,7 @@ export const protectRoute = async (req, res, next) => {
     }
 
     const user = await User.findById(req.user.userId).select(
-      "role firstname lastname isActive isArchived removedAt mustChangePassword",
+      "role firstname lastname isActive isArchived removedAt mustChangePassword tokenVersion",
     );
     if (!user || user.removedAt) {
       res.status(403).json({
@@ -50,9 +50,17 @@ export const protectRoute = async (req, res, next) => {
       return;
     }
 
+    if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+      res.status(401).json({
+        message: "Unauthorized: Session has been invalidated",
+      });
+      return;
+    }
+
     req.user.role = user.role;
     const writeContext = recordWriteContext.getStore();
-    if (writeContext?.target === "User:self") writeContext.target = `User:${req.user.userId}`;
+    if (writeContext?.target === "User:self")
+      writeContext.target = `User:${req.user.userId}`;
     const context = auditContext.getStore();
     if (context)
       context.actor = {
@@ -61,7 +69,9 @@ export const protectRoute = async (req, res, next) => {
         actorName:
           `${user.firstname || ""} ${user.lastname || ""}`.trim() || "User",
       };
-    const requestPath = req.originalUrl.split("?")[0];
+    const requestPath = req.originalUrl
+      .split("?")[0]
+      .replace(/^\/api\/v1(?=\/|$)/, "");
     const allowedDuringPasswordChange = [
       "/auth/me",
       "/auth/change-password",

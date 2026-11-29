@@ -20,6 +20,7 @@ import jwt from "jsonwebtoken";
 import { FRONTEND_URL, JWT_SECRET } from "../config/env.js";
 import { getIntegrationConfig } from "../config/runtimeConfig.js";
 import { generateToken } from "../utils/jwt.js";
+import { cookieOptions } from "../config/jwtOptions.js";
 import { guardFresh } from "../services/concurrencyService.js";
 import { isValidEmail, normalizeEmail } from "../utils/validators.js";
 import { passwordResetEmail, sendEmail } from "../services/mailer.js";
@@ -254,7 +255,7 @@ export async function googleCallback(req, res) {
         user.profilePicture = googlePicture;
         await saveUser(user);
       }
-      generateToken(user._id.toString(), res);
+      generateToken(user._id.toString(), res, user.tokenVersion ?? 0);
       const token = signAuthToken(user);
       sendGoogleCallbackResult(req, res, {
         status: "authenticated",
@@ -399,7 +400,7 @@ export async function completeGoogleSignup(req, res) {
       termsAcceptedAt: new Date(),
       accountAudit: [{ action: "created" }],
     });
-    generateToken(user._id.toString(), res);
+    generateToken(user._id.toString(), res, user.tokenVersion ?? 0);
     const sanitized = user.omitPassword();
     res.status(201).json({
       user: sanitized,
@@ -464,7 +465,7 @@ export const signup = async (req, res, next) => {
       accountAudit: [{ action: "created" }],
     });
 
-    generateToken(newUser._id.toString(), res);
+    generateToken(newUser._id.toString(), res, newUser.tokenVersion ?? 0);
 
     const sanitized = newUser.omitPassword();
     res.status(201).json({
@@ -555,6 +556,7 @@ export const resetPassword = async (req, res) => {
   user.password = await bcrypt.hash(password, 10);
   user.resetPasswordTokenHash = "";
   user.resetPasswordExpiresAt = null;
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   await saveUser(user);
   void renderPasswordChanged({
     email: user.email,
@@ -603,7 +605,7 @@ export const login = async (req, res, next) => {
       return;
     }
 
-    generateToken(user._id.toString(), res);
+    generateToken(user._id.toString(), res, user.tokenVersion ?? 0);
 
     const sanitized = user.omitPassword();
     res.status(200).json({
@@ -674,7 +676,11 @@ export const updateNotificationPreferences = async (req, res) => {
 };
 
 export const logout = (req, res) => {
-  res.clearCookie("session");
+  res.clearCookie("session", {
+    httpOnly: cookieOptions.httpOnly,
+    sameSite: cookieOptions.sameSite,
+    secure: cookieOptions.secure,
+  });
   res.status(200).json({
     message: "Logged out successfully.",
     _links: {
@@ -703,11 +709,13 @@ export const changePassword = async (req, res) => {
   guardFresh(user, req.get("If-Match"));
   user.password = await bcrypt.hash(parsed.password, 10);
   user.mustChangePassword = false;
+  user.tokenVersion = (user.tokenVersion ?? 0) + 1;
   if (!user.acceptedTerms) {
     user.acceptedTerms = true;
     user.termsAcceptedAt = new Date();
   }
   await saveUser(user);
+  generateToken(user._id.toString(), res, user.tokenVersion);
   res.json({
     user: user.omitPassword(),
     message: "Password changed successfully.",

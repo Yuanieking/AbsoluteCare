@@ -35,6 +35,7 @@ const userSchema = new mongoose.Schema(
     acceptedTerms: { type: Boolean, default: false },
     termsAcceptedAt: { type: Date, default: null },
     mustChangePassword: { type: Boolean, default: false },
+    tokenVersion: { type: Number, default: 0 },
     notificationPreferences: {
       inApp: { type: Boolean, default: true },
       email: { type: Boolean, default: true },
