@@ -122,6 +122,7 @@ const adminChildren: RouteObject[] = [
   { path: 'therapists', element: shellRoute(<AdminPeoplePage role="therapist" />) },
   { path: 'patients', element: shellRoute(<AdminPeoplePage role="patient" />) },
   { path: 'appointments', element: shellRoute(<AdminAppointmentsPage />) },
+  { path: 'appointments/:id', element: shellRoute(<AdminAppointmentsPage />) },
   { path: 'services', element: shellRoute(<AdminServicesPage />) },
   { path: 'sessions', element: shellRoute(<AdminSessionsPage />) },
   { path: 'payments', element: shellRoute(<AdminPaymentsPage />) },
